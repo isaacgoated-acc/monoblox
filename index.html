@@ -15,7 +15,7 @@
 <body>
 <header class="topbar">
 <a class="brand" href="#" data-page="discover">MONO<span>BLOX</span></a>
-<nav class="nav"><button class="active" data-page="discover">Discover</button><button data-page="avatar">Avatar Shop</button><button data-page="create">Create</button><button data-page="currency">Sura</button></nav>
+<nav class="nav"><button class="active" data-page="discover">Discover</button><button data-page="avatar">Avatar Shop</button><button data-page="create">Create</button><button data-page="currency">Monos</button></nav>
 <div class="search"><input id="search" placeholder="Search games" aria-label="Search games"></div>
 <div class="top-actions"><button class="pill" data-page="login">Log In</button><button class="primary" data-page="signup">Sign Up</button></div>
 </header>
@@ -31,13 +31,13 @@
 <button class="side-link" data-page="groups"><span class="ico">♧</span><span class="side-text">Communities</span></button>
 <button class="side-link" data-page="create"><span class="ico">＋</span><span class="side-text">Create</span></button>
 <div class="side-label">More</div>
-<button class="side-link" data-page="currency"><span class="ico">◈</span><span class="side-text">Sura</span></button>
+<button class="side-link" data-page="currency"><span class="ico">◈</span><span class="side-text">Monos</span></button>
 <button class="side-link" data-page="settings"><span class="ico">⚙</span><span class="side-text">Settings</span></button>
 </aside>
 <main class="main">
 <section class="page active" id="home">
 <div class="welcome"><div><h1>Home</h1><div class="sub">Welcome to Monoblox.</div></div></div>
-<section class="section"><div class="section-head"><h2>Friends</h2><button class="see" data-page="friends">See All →</button></div><div class="friends"><div class="friend add"><div class="avatar">＋</div>Add Friends</div><div class="friend"><div class="avatar">M</div>Member</div><div class="friend"><div class="avatar">A</div>Alex</div><div class="friend"><div class="avatar">J</div>Jordan</div><div class="friend"><div class="avatar">S</div>Sam</div><div class="friend"><div class="avatar">K</div>Kai</div><div class="friend"><div class="avatar">R</div>Riley</div></div><div class="empty-note">Your friends will appear here when you sign in.</div></section>
+<section class="section"><div class="section-head"><h2>Friends</h2><button class="see" data-page="friends">See All →</button></div><div class="friends"><div class="friend add"><div class="avatar">＋</div>Add Friends</div></div><div class="empty-note">No friends yet. Your real friends will appear here.</div></section>
 <section class="section"><div class="section-head"><h2>Continue</h2><button class="see" data-page="discover">See All →</button></div><div class="shelf" id="continue-shelf"></div></section>
 <section class="section"><div class="section-head"><h2>Friend Activity</h2><button class="see" data-page="friends">See All →</button></div><div class="shelf" id="activity-shelf"></div></section>
 </section>
@@ -53,21 +53,8 @@
 </div>
 <footer class="footer">About Monoblox　　Terms　　Privacy　　Help<br><br>© 2026 Monoblox</footer>
 <script>
-const games=[
-{name:"Blocky Adventures",art:"🧱",tag:"POPULAR",players:"12.4K",rating:"96%",a:"#385c83",b:"#1c263d"},
-{name:"Bee Garden",art:"🐝",tag:"",players:"8.2K",rating:"94%",a:"#b47a22",b:"#533d1d"},
-{name:"Shinobi Legends",art:"⚔️",tag:"UPDATE",players:"6.7K",rating:"93%",a:"#773f72",b:"#292044"},
-{name:"Meep City Life",art:"🏙️",tag:"",players:"5.1K",rating:"91%",a:"#e45a9c",b:"#653b9b"},
-{name:"Combat Arena",art:"🥷",tag:"",players:"4.8K",rating:"89%",a:"#333b48",b:"#121820"},
-{name:"Build a Boat",art:"⛵",tag:"",players:"3.9K",rating:"95%",a:"#4d9a9e",b:"#204c65"},
-{name:"Tower of Trials",art:"🗼",tag:"",players:"3.1K",rating:"92%",a:"#b45c34",b:"#482b32"},
-{name:"Jailbreak City",art:"🚓",tag:"UPDATE",players:"2.8K",rating:"90%",a:"#427d9d",b:"#202d50"},
-{name:"Legend Mage",art:"🪄",tag:"EVENT",players:"2.2K",rating:"94%",a:"#7050a2",b:"#282044"},
-{name:"Hide & Run",art:"🏃",tag:"",players:"1.9K",rating:"91%",a:"#a28b35",b:"#3e512f"},
-{name:"Story House",art:"🎭",tag:"",players:"1.6K",rating:"88%",a:"#75848a",b:"#30383d"},
-{name:"Color Block",art:"🎨",tag:"",players:"1.3K",rating:"95%",a:"#399f9b",b:"#35436d"}
-];
-function cards(id,list){const root=document.getElementById(id);root.innerHTML=list.map(g=>'<article class="game" tabindex="0" role="button" aria-label="Open '+g.name+'"><div class="thumb" style="--c1:'+g.a+';--c2:'+g.b+'">'+(g.tag?'<span class="tag">'+g.tag+'</span>':'')+'<span class="art">'+g.art+'</span></div><div class="game-title">'+g.name+'</div><div class="game-meta"><span>★ '+g.rating+'</span><span>♟ '+g.players+'</span></div></article>').join('')}
+const games=[];
+function cards(id,list){const root=document.getElementById(id);if(!list.length){root.innerHTML='<div class="empty-note">No games have been published yet.</div>';return}root.innerHTML=list.map(g=>'<article class="game" tabindex="0" role="button" aria-label="Open '+g.name+'"><div class="thumb" style="--c1:'+g.a+';--c2:'+g.b+'">'+(g.tag?'<span class="tag">'+g.tag+'</span>':'')+'<span class="art">'+g.art+'</span></div><div class="game-title">'+g.name+'</div><div class="game-meta"><span>★ '+g.rating+'</span><span>♟ '+g.players+'</span></div></article>').join('')}
 cards('engaging',games.slice(0,8));cards('recommended',[...games].reverse().slice(0,9));cards('upcoming',games.slice(4));cards('continue',games.slice(0,6));cards('activity',games.slice(6));
 function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const target=document.getElementById(page);if(target)target.classList.add('active');else{document.getElementById('placeholder').classList.add('active');document.getElementById('placeholder-title').textContent=page.charAt(0).toUpperCase()+page.slice(1)+' is coming soon'}document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b){e.preventDefault();go(b.dataset.page)}});
