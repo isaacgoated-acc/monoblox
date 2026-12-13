@@ -66,7 +66,7 @@ async function getUserFromRequest(req) {
   const token = req.cookies?.monoblox_session;
   if (!token) return null;
   const [rows] = await pool.execute(
-    "SELECT users.id, users.username FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > UTC_TIMESTAMP() LIMIT 1",
+    "SELECT users.id, users.username, users.role, users.monos_balance FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > UTC_TIMESTAMP() LIMIT 1",
     [hashToken(token)]
   );
   return rows[0] || null;
@@ -120,7 +120,7 @@ app.post("/api/register", authLimit, async (req, res) => {
       [username, passwordHash, birthday]
     );
     await createSession(result.insertId, res);
-    res.status(201).json({ ok: true, user: { id: result.insertId, username } });
+    res.status(201).json({ ok: true, user: { id: result.insertId, username, role: "user", monos: 0 } });
   } catch (error) {
     if (error.code === "ER_DUP_ENTRY") return res.status(409).json({ error: "That username is already taken." });
     console.error("Registration failed:", error.code || error.message);
@@ -133,14 +133,14 @@ app.post("/api/login", authLimit, async (req, res) => {
     const username = String(req.body.username || "").trim();
     const password = String(req.body.password || "");
     const [rows] = await pool.execute(
-      "SELECT id, username, password_hash FROM users WHERE username = ? LIMIT 1",
+      "SELECT id, username, password_hash, role, monos_balance FROM users WHERE username = ? LIMIT 1",
       [username]
     );
     if (!rows.length || !(await bcrypt.compare(password, rows[0].password_hash))) {
       return res.status(401).json({ error: "Incorrect username or password." });
     }
     await createSession(rows[0].id, res);
-    res.json({ ok: true, user: { id: rows[0].id, username: rows[0].username } });
+    res.json({ ok: true, user: { id: rows[0].id, username: rows[0].username, role: rows[0].role, monos: rows[0].monos_balance } });
   } catch (error) {
     console.error("Login failed:", error.code || error.message);
     res.status(503).json({ error: "Login is temporarily unavailable. Please try again later." });
@@ -150,10 +150,117 @@ app.post("/api/login", authLimit, async (req, res) => {
 app.get("/api/me", async (req, res) => {
   try {
     const user = await getUserFromRequest(req);
-    res.json({ user });
+    res.json({ user: user ? { id: user.id, username: user.username, role: user.role, monos: user.monos_balance } : null });
   } catch (error) {
     console.error("Session lookup failed:", error.code || error.message);
     res.status(503).json({ error: "Account service is temporarily unavailable." });
+  }
+});
+
+
+async function requireAdmin(req, res, next) {
+  try {
+    const user = await getUserFromRequest(req);
+    if (!user) return res.status(401).json({ error: "Please log in." });
+    if (user.role !== "admin") return res.status(403).json({ error: "Admin access required." });
+    req.user = user;
+    next();
+  } catch (error) {
+    console.error("Admin authorization failed:", error.code || error.message);
+    res.status(503).json({ error: "Authorization service unavailable." });
+  }
+}
+
+app.get("/api/monos", async (req, res) => {
+  try {
+    const user = await getUserFromRequest(req);
+    if (!user) return res.status(401).json({ error: "Please log in." });
+    const [rows] = await pool.execute(
+      "SELECT id, amount, balance_after, reason, created_at FROM monos_transactions WHERE user_id = ? ORDER BY id DESC LIMIT 50",
+      [user.id]
+    );
+    res.json({ balance: user.monos_balance, transactions: rows });
+  } catch (error) {
+    console.error("Monos lookup failed:", error.code || error.message);
+    res.status(503).json({ error: "Monos service unavailable." });
+  }
+});
+
+app.get("/api/admin/overview", requireAdmin, async (req, res) => {
+  try {
+    const [[users]] = await pool.query("SELECT COUNT(*) AS total_users FROM users");
+    const [[games]] = await pool.query("SELECT COUNT(*) AS total_games FROM games");
+    const [[pending]] = await pool.query("SELECT COUNT(*) AS pending_games FROM games WHERE status = 'pending'");
+    res.json({ users: users.total_users, games: games.total_games, pendingGames: pending.pending_games });
+  } catch (error) {
+    console.error("Admin overview failed:", error.code || error.message);
+    res.status(503).json({ error: "Admin overview unavailable." });
+  }
+});
+
+app.get("/api/admin/users", requireAdmin, async (req, res) => {
+  try {
+    const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
+    const [rows] = await pool.query(
+      "SELECT id, username, role, monos_balance, created_at FROM users ORDER BY id DESC LIMIT " + limit
+    );
+    res.json({ users: rows });
+  } catch (error) {
+    console.error("Admin user list failed:", error.code || error.message);
+    res.status(503).json({ error: "User list unavailable." });
+  }
+});
+
+app.post("/api/admin/users/:id/monos", requireAdmin, async (req, res) => {
+  const targetId = Number(req.params.id);
+  const amount = Number(req.body.amount);
+  const reason = String(req.body.reason || "").trim().slice(0, 120);
+  if (!Number.isSafeInteger(targetId) || targetId < 1 || !Number.isSafeInteger(amount) || amount === 0 || Math.abs(amount) > 1000000000 || !reason) {
+    return res.status(400).json({ error: "Provide a valid user, non-zero amount, and reason." });
+  }
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [rows] = await connection.execute("SELECT monos_balance FROM users WHERE id = ? FOR UPDATE", [targetId]);
+    if (!rows.length) {
+      await connection.rollback();
+      return res.status(404).json({ error: "User not found." });
+    }
+    const current = BigInt(rows[0].monos_balance);
+    const next = current + BigInt(amount);
+    if (next < 0n || next > 18446744073709551615n) {
+      await connection.rollback();
+      return res.status(400).json({ error: "That adjustment would create an invalid balance." });
+    }
+    await connection.execute("UPDATE users SET monos_balance = ? WHERE id = ?", [next.toString(), targetId]);
+    await connection.execute(
+      "INSERT INTO monos_transactions (user_id, amount, balance_after, reason, actor_user_id) VALUES (?, ?, ?, ?, ?)",
+      [targetId, amount, next.toString(), reason, req.user.id]
+    );
+    await connection.execute(
+      "INSERT INTO admin_audit_log (actor_user_id, action, target_user_id, details) VALUES (?, 'adjust_monos', ?, ?)",
+      [req.user.id, targetId, JSON.stringify({ amount, reason })]
+    );
+    await connection.commit();
+    res.json({ ok: true, balance: next.toString() });
+  } catch (error) {
+    await connection.rollback();
+    console.error("Monos adjustment failed:", error.code || error.message);
+    res.status(503).json({ error: "Monos adjustment failed." });
+  } finally {
+    connection.release();
+  }
+});
+
+app.get("/api/games", async (req, res) => {
+  try {
+    const [rows] = await pool.execute(
+      "SELECT id, name, description, thumbnail_url, launch_url, creator_id FROM games WHERE status = 'approved' ORDER BY created_at DESC LIMIT 100"
+    );
+    res.json({ games: rows });
+  } catch (error) {
+    console.error("Game listing failed:", error.code || error.message);
+    res.status(503).json({ error: "Game listing unavailable." });
   }
 });
 
