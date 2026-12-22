@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#171b23">
+<meta name="description" content="Discover community-made Monoblox experiences.">
+<link rel="canonical" href="https://monobl0x.onrender.com/">
 <title>Monoblox</title>
 <link rel="stylesheet" href="/style.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -12,6 +14,7 @@
 <header class="topbar">
   <button id="menu-toggle" class="icon-button menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" title="Menu"><span>☰</span></button>
   <a class="logo" href="#" data-page="home">MONOBLOX</a>
+  <a class="download-cta" href="/download" title="Download the Monoblox source ZIP">↓ Download</a>
   <form id="search-form" class="search-form">
     <input id="site-search" type="search" placeholder="Search Monoblox" aria-label="Search Monoblox">
     <button type="submit" class="search-button" aria-label="Search" title="Search">⌕</button>
@@ -34,6 +37,7 @@
   <div class="drawer-heading"><span>MONOBLOX</span><button id="menu-close" class="icon-button" type="button" aria-label="Close menu">×</button></div>
   <p class="drawer-label">MAIN</p>
   <nav class="drawer-nav">
+    <a class="drawer-link" href="/download"><span class="nav-symbol">↓</span><span>Download Monoblox</span></a>
     <button type="button" data-page="home" class="drawer-link active"><span class="nav-symbol">⌂</span><span>Discover</span></button>
     <button type="button" data-page="catalog" class="drawer-link"><span class="nav-symbol">◇</span><span>Marketplace</span></button>
     <button type="button" data-page="avatar" class="drawer-link"><span class="nav-symbol">◉</span><span>Avatar</span></button>
@@ -67,6 +71,7 @@
       <small>THE NEXT GENERATION OF PLAY</small>
       <h1>Your world.<br><b>Your community.</b></h1>
       <p>Discover experiences and meet the people who make them.</p>
+      <a class="download-panel" href="/download"><span class="download-panel-icon">↓</span><span><strong>Download Monoblox source</strong><small>Get the latest project ZIP. The installable game client is not available yet.</small></span></a>
       <label>Email<input id="email" type="email" placeholder="you@example.com" autocomplete="email"></label>
       <label>Password<input id="password" type="password" placeholder="Password" autocomplete="current-password"></label>
       <label>Username for new account<input id="username" maxlength="20" placeholder="3–20 letters, numbers, underscores" autocomplete="username"></label>
@@ -112,6 +117,7 @@
 </main>
 <footer>MONOBLOX · Built for the community</footer>
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="/config.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>
