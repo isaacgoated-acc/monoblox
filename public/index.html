@@ -1,8 +1,117 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Monoblox</title><link rel="stylesheet" href="/style.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body>
-<header><a class="logo" href="#" data-page="home">MONOBLOX</a><nav><a data-page="home">Discover</a><a data-page="studio">Studio</a><a data-page="catalog">Catalog</a><a data-page="friends">Friends</a></nav><div class="account"><span id="balance">0 monos</span><span id="who">Guest</span><button id="logout" class="hidden">Sign out</button></div></header><main>
-<section id="auth" class="auth"><div class="authbox"><small>THE NEXT GENERATION OF PLAY</small><h1>Make something <b>extraordinary.</b></h1><p>Play, create, share, and explore worlds made by the community.</p><label>Email<input id="email" type="email" placeholder="you@example.com"></label><label>Password<input id="password" type="password" placeholder="Password"></label><label>Username for new account<input id="username" maxlength="20" placeholder="3–20 letters, numbers, underscores"></label><div class="actions"><button id="signin">Sign in</button><button id="signup" class="light">Create account</button></div><p id="auth-message" class="message"></p></div><div class="art"><div class="figure"><i></i><b></b><em></em></div><strong>YOUR WORLD. YOUR RULES.</strong></div></section>
-<section id="app" class="hidden"><div class="welcome"><div><small>MONOBLOX 2026</small><h1 id="page-title">Discover</h1><p id="page-subtitle">Find your next favorite experience.</p></div><button id="new-game">＋ Create experience</button></div>
-<section id="home-page" class="page"><h2>Featured experiences</h2><div id="games" class="grid"><div class="empty">No public experiences yet. Create the first one.</div></div></section>
-<section id="studio-page" class="page hidden"><div class="studio"><aside><h3>Explorer</h3><p>Workspace</p><p>Scripts</p><p>Assets</p><small>Scripts are saved as Lua source. Runtime execution is disabled until an isolated sandbox is configured.</small></aside><div class="work"><div class="toolbar"><input id="game-name" placeholder="Untitled Experience"><button id="save-game" class="light">Save</button><button id="publish-game">Publish</button></div><div class="editors"><div class="editor"><div class="bar">Lua Script <button id="save-script" class="light">Save script</button></div><input id="script-name" value="Script.lua"><textarea id="lua-editor" spellcheck="false">-- Welcome to Monoblox Studio\n-- Create your game logic in Lua.\n\nlocal function onStart()\n    print("Hello from Monoblox!")\nend\n\nonStart()</textarea><small id="script-status">Unsaved changes</small></div><div class="preview"><div class="bar">World preview</div><div class="world"><div class="sun"></div><div class="avatar"><i></i><b></b><em></em></div></div><p>Visual placeholder. Place loading and simulation are separate milestones.</p></div></div></div></div><div class="upload"><div><h3>Import creations</h3><p>Upload files you own or have permission to use: RBXL, RBXM, models, images, audio, music and animations.</p></div><label>Choose files<input id="asset-files" type="file" multiple accept=".rbxl,.rbxlx,.rbxm,.rbxmx,.png,.jpg,.jpeg,.webp,.gif,.mp3,.ogg,.wav,.glb,.gltf,.fbx,.obj"></label><p id="upload-status"></p></div></section>
-<section id="catalog-page" class="page hidden"><div class="panel"><h2>Catalog</h2><p>Creator assets appear here after moderation.</p></div></section><section id="friends-page" class="page hidden"><div class="panel"><h2>Friends</h2><p>Friend requests and connections will appear here.</p></div></section></section></main><footer>MONOBLOX · Built for creators</footer><div id="toast"></div><script src="/app.js"></script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171b23">
+<title>Monoblox</title>
+<link rel="stylesheet" href="/style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header class="topbar">
+  <button id="menu-toggle" class="icon-button menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" title="Menu"><span>☰</span></button>
+  <a class="logo" href="#" data-page="home">MONOBLOX</a>
+  <form id="search-form" class="search-form">
+    <input id="site-search" type="search" placeholder="Search Monoblox" aria-label="Search Monoblox">
+    <button type="submit" class="search-button" aria-label="Search" title="Search">⌕</button>
+  </form>
+  <div class="top-actions">
+    <button id="messages-shortcut" class="icon-button" type="button" title="Messages" aria-label="Messages">✉</button>
+    <button id="notifications-shortcut" class="icon-button" type="button" title="Notifications" aria-label="Notifications">♧</button>
+    <button id="help-shortcut" class="icon-button" type="button" title="Help" aria-label="Help">?</button>
+    <button id="account-toggle" class="account-toggle" type="button" aria-expanded="false">
+      <span id="account-avatar" class="avatar-chip">M</span>
+      <span id="who">Guest</span>
+      <span id="balance" class="balance">0 monos</span>
+      <span class="chevron">⌄</span>
+    </button>
+  </div>
+</header>
+
+<div id="menu-backdrop" class="menu-backdrop hidden"></div>
+<aside id="menu-drawer" class="menu-drawer hidden" aria-label="Main menu">
+  <div class="drawer-heading"><span>MONOBLOX</span><button id="menu-close" class="icon-button" type="button" aria-label="Close menu">×</button></div>
+  <p class="drawer-label">MAIN</p>
+  <nav class="drawer-nav">
+    <button type="button" data-page="home" class="drawer-link active"><span class="nav-symbol">⌂</span><span>Discover</span></button>
+    <button type="button" data-page="catalog" class="drawer-link"><span class="nav-symbol">◇</span><span>Marketplace</span></button>
+    <button type="button" data-page="avatar" class="drawer-link"><span class="nav-symbol">◉</span><span>Avatar</span></button>
+    <button type="button" data-page="friends" class="drawer-link"><span class="nav-symbol">♧</span><span>Friends</span></button>
+    <button type="button" data-page="messages" class="drawer-link"><span class="nav-symbol">✉</span><span>Messages</span></button>
+    <button type="button" data-page="groups" class="drawer-link"><span class="nav-symbol">▤</span><span>Groups</span></button>
+  </nav>
+  <p class="drawer-label">MORE</p>
+  <nav class="drawer-nav">
+    <button type="button" data-page="premium" class="drawer-link"><span class="nav-symbol premium-symbol">✦</span><span>Premium</span></button>
+    <button type="button" data-page="settings" class="drawer-link"><span class="nav-symbol">⚙</span><span>Settings</span></button>
+    <button type="button" data-page="admin" class="drawer-link"><span class="admin-mark">ADMIN</span><span>Admin</span></button>
+  </nav>
+  <div class="drawer-foot">Some sections are visual placeholders and are not connected yet.</div>
+</aside>
+
+<div id="account-menu" class="account-menu hidden">
+  <div class="account-menu-user"><span id="menu-username">Guest</span><small>Monoblox account</small></div>
+  <div class="badge-previews">
+    <p>BADGE STYLE PREVIEWS</p>
+    <button id="badge-verified" class="badge-button" type="button"><span class="verified-mark">✓</span><span>Verified</span></button>
+    <button id="badge-premium" class="badge-button" type="button"><span class="premium-mark">✦</span><span>Premium</span></button>
+    <button id="badge-admin" class="badge-button" type="button"><span class="admin-mark">ADMIN</span><span>Administrator</span></button>
+  </div>
+  <button id="logout" class="signout-button" type="button">Sign out</button>
+</div>
+
+<main>
+  <section id="auth" class="auth">
+    <div class="authbox">
+      <small>THE NEXT GENERATION OF PLAY</small>
+      <h1>Your world.<br><b>Your community.</b></h1>
+      <p>Discover experiences and meet the people who make them.</p>
+      <label>Email<input id="email" type="email" placeholder="you@example.com" autocomplete="email"></label>
+      <label>Password<input id="password" type="password" placeholder="Password" autocomplete="current-password"></label>
+      <label>Username for new account<input id="username" maxlength="20" placeholder="3–20 letters, numbers, underscores" autocomplete="username"></label>
+      <div class="actions"><button id="signin" type="button">Sign in</button><button id="signup" class="light" type="button">Create account</button></div>
+      <p id="auth-message" class="message"></p>
+    </div>
+    <div class="art"><div class="figure"><i></i><b></b><em></em></div><strong>YOUR WORLD. YOUR RULES.</strong></div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="welcome">
+      <div><small>MONOBLOX 2026</small><h1 id="page-title">Discover</h1><p id="page-subtitle">Find your next favorite experience.</p></div>
+    </div>
+    <section id="home-page" class="page">
+      <div class="section-heading"><h2>Featured experiences</h2><span>COMMUNITY WORLDS</span></div>
+      <div id="games" class="grid"><div class="empty">Loading experiences…</div></div>
+    </section>
+    <section id="catalog-page" class="page hidden">
+      <div class="panel"><div class="placeholder-icon">◇</div><h2>Marketplace</h2><p>Avatar items and creator assets will appear here.</p><button class="placeholder-action" type="button" data-placeholder="Marketplace">Marketplace placeholder</button></div>
+    </section>
+    <section id="avatar-page" class="page hidden">
+      <div class="panel"><div class="placeholder-icon">◉</div><h2>Avatar</h2><p>Your avatar editor and saved outfits will appear here.</p><button class="placeholder-action" type="button" data-placeholder="Avatar">Avatar placeholder</button></div>
+    </section>
+    <section id="friends-page" class="page hidden">
+      <div class="panel"><div class="placeholder-icon">♧</div><h2>Friends</h2><p>Friend requests and connections will appear here.</p><button class="placeholder-action" type="button" data-placeholder="Friends">Friends placeholder</button></div>
+    </section>
+    <section id="messages-page" class="page hidden">
+      <div class="panel"><div class="placeholder-icon">✉</div><h2>Messages</h2><p>Your conversations and inbox will appear here.</p><button class="placeholder-action" type="button" data-placeholder="Messages">Messages placeholder</button></div>
+    </section>
+    <section id="groups-page" class="page hidden">
+      <div class="panel"><div class="placeholder-icon">▤</div><h2>Groups</h2><p>Community groups and memberships will appear here.</p><button class="placeholder-action" type="button" data-placeholder="Groups">Groups placeholder</button></div>
+    </section>
+    <section id="premium-page" class="page hidden">
+      <div class="panel"><div class="placeholder-icon premium-large">✦</div><h2>Monoblox Premium</h2><p>Membership details and benefits will appear here. No subscription is active from this preview.</p><button class="placeholder-action" type="button" data-placeholder="Premium">Premium placeholder</button></div>
+    </section>
+    <section id="settings-page" class="page hidden">
+      <div class="panel"><div class="placeholder-icon">⚙</div><h2>Settings</h2><p>Account preferences and privacy controls will appear here.</p><button class="placeholder-action" type="button" data-placeholder="Settings">Settings placeholder</button></div>
+    </section>
+    <section id="admin-page" class="page hidden">
+      <div class="panel"><div class="admin-mark admin-heading">ADMIN</div><h2>Admin</h2><p>The administration area is a placeholder. No administrative permissions or tools are enabled here.</p><button class="placeholder-action" type="button" data-placeholder="Admin">Admin placeholder</button></div>
+    </section>
+  </section>
+</main>
+<footer>MONOBLOX · Built for the community</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>
