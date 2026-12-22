@@ -11,6 +11,36 @@ http.createServer((req, res) => {
   let pathname;
   try { pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname); }
   catch { res.writeHead(400); return res.end("Bad request"); }
+  if (pathname === "/healthz") {
+    res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+    return res.end("ok");
+  }
+  if (pathname === "/config.js") {
+    const config = {
+      supabaseUrl: process.env.SUPABASE_URL || "",
+      supabasePublishableKey: process.env.SUPABASE_PUBLISHABLE_KEY || ""
+    };
+    res.writeHead(200, {
+      "Content-Type": "text/javascript; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff"
+    });
+    return res.end("window.MONOBLOX_CONFIG = " + JSON.stringify(config).replace(/</g, "\\u003c") + ";");
+  }
+  if (pathname === "/download") {
+    const target = process.env.MONOBLOX_DOWNLOAD_URL || "https://github.com/isaacgoated-acc/monoblox/archive/refs/heads/main.zip";
+    let parsed;
+    try { parsed = new URL(target); } catch {
+      res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+      return res.end("Download is not configured correctly.");
+    }
+    if (parsed.protocol !== "https:" || parsed.hostname !== "github.com" || !parsed.pathname.includes("/archive/refs/heads/")) {
+      res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+      return res.end("Download destination is not allowed.");
+    }
+    res.writeHead(302, { "Location": parsed.toString(), "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
+    return res.end();
+  }
   const requested = path.resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));
   const relative = path.relative(root, requested);
   if (relative.startsWith("..") || path.isAbsolute(relative)) {
