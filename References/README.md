@@ -11,3 +11,11 @@ These are references for architecture and compatibility research, not bundled co
 
 ## Compatibility boundary
 Monoblox accepts and stores creator-uploaded RBXL/RBXM files. That does not mean it can load them into a live world yet; an original parser/converter and runtime remain separate work. Only upload assets you own or have permission to use.
+
+
+## Monoblox deployment and download
+- Live Monoblox reference deployment: https://monobl0x.onrender.com/
+- Render service: https://dashboard.render.com/web/srv-dclebdjl550s7394i5ig
+- User-provided live deployment reference: https://dashboard.render.com/web/srv-dclebdjl550s7394i5ig/deploys/dep-dclebdrl550s7394i6h0
+- Website download endpoint: /download — redirects to the latest GitHub main-branch source ZIP. This is the project source, not a compiled desktop player.
+- Browser configuration is read from Render environment variables: SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY. Never put a Supabase service-role key in browser-delivered configuration.
