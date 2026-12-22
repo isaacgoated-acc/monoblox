@@ -1,6 +1,7 @@
-const URL='https://smhjtvvwdtvppkzwuwyr.supabase.co';
-const KEY='sb_publishable_sjO_G5JsLXaIcXF99f5xLg__w_JEchA';
-const db=window.supabase.createClient(URL,KEY);
+const config=window.MONOBLOX_CONFIG||{};
+const URL=config.supabaseUrl||'';
+const KEY=config.supabasePublishableKey||'';
+const db=URL&&KEY?window.supabase.createClient(URL,KEY):null;
 let user=null;
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>$(id).classList.toggle('hidden',!visible);
@@ -55,6 +56,13 @@ function authMessage(message,bad=false){
   $('auth-message').style.color=bad?'#ad493e':'#27835b';
 }
 async function enter(){
+  if(!db){
+    user=null;
+    show('auth',true);
+    show('app',false);
+    authMessage('The site is missing its Supabase environment settings. Please check the Render service configuration.',true);
+    return;
+  }
   const {data,error}=await db.auth.getSession();
   if(error){authMessage(error.message,true);return;}
   user=data.session?.user||null;
@@ -79,6 +87,7 @@ async function enter(){
   page('home');
 }
 async function authenticate(mode){
+  if(!db){authMessage('The site is not connected to its database yet. Please try again later.',true);return;}
   const email=$('email').value.trim();
   const password=$('password').value;
   if(!email||!password){authMessage('Enter your email and password.',true);return;}
@@ -136,5 +145,5 @@ $('logout').addEventListener('click',async()=>{
   user=null;
   await enter();
 });
-db.auth.onAuthStateChange(()=>setTimeout(enter,0));
+if(db)db.auth.onAuthStateChange(()=>setTimeout(enter,0));
 enter();
