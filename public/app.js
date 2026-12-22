@@ -1,1 +1,140 @@
-const URL='https://smhjtvvwdtvppkzwuwyr.supabase.co';const KEY='sb_publishable_sjO_G5JsLXaIcXF99f5xLg__w_JEchA';const db=window.supabase.createClient(URL,KEY);let user=null,game=null,scriptId=null;const $=x=>document.getElementById(x);const show=(x,v)=>$(x).classList.toggle('hidden',!v);function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function page(n){document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));$(n+'-page').classList.remove('hidden');$('page-title').textContent=({home:'Discover',studio:'Monoblox Studio',catalog:'Catalog',friends:'Friends'})[n];$('page-subtitle').textContent=({home:'Find your next favorite experience.',studio:'Build worlds and write Lua scripts.',catalog:'Discover creator-made assets.',friends:'Connect with other creators.'})[n];document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===n))}async function enter(){const {data}=await db.auth.getSession();user=data.session?.user||null;show('auth',!user);show('app',!!user);show('logout',!!user);if(user){const {data:p}=await db.from('monoblox_profiles').select('username,display_name').eq('id',user.id).maybeSingle();$('who').textContent=p?.display_name||p?.username||user.email;const {data:w}=await db.from('monoblox_wallets').select('balance_monos').eq('user_id',user.id).maybeSingle();$('balance').textContent=Number(w?.balance_monos||0).toLocaleString()+' monos';await loadGames();page('home')}}async function auth(mode){const email=$('email').value.trim(),password=$('password').value;if(!email||!password)return msg('Enter your email and password.',true);try{if(mode==='in'){const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error}else{const username=$('username').value.trim();if(!/^[a-zA-Z0-9_]{3,20}$/.test(username))throw Error('Username must be 3–20 letters, numbers or underscores.');const {data,error}=await db.auth.signUp({email,password,options:{data:{username}}});if(error)throw error;if(!data.session)return msg('Account created. Confirm your email, then sign in.')}await enter()}catch(e){msg(e.message,true)}}function msg(s,bad){$('auth-message').textContent=s;$('auth-message').style.color=bad?'#ad493e':'#27835b'}async function loadGames(){const {data,error}=await db.from('monoblox_games').select('id,name,description,visits').eq('is_public',true).order('created_at',{ascending:false}).limit(30);if(error)return $('games').innerHTML='<div class="empty">'+esc(error.message)+'</div>';if(!data.length)return $('games').innerHTML='<div class="empty">No public experiences yet. Create the first one.</div>';$('games').innerHTML=data.map(g=>'<article class="game"><div class="thumb">MONOBLOX</div><div><h3>'+esc(g.name)+'</h3><p>'+esc(g.description)+'</p><small>'+Number(g.visits||0)+' visits</small></div></article>').join('')}async function createGame(){const name=$('game-name').value.trim()||'Untitled Experience';const {data,error}=await db.from('monoblox_games').insert({creator_id:user.id,name,description:'A new Monoblox experience.',is_public:false}).select().single();if(error)return toast(error.message);game=data;toast('Experience saved')}async function saveGame(pub){if(!game){await createGame();if(!game)return}const {error}=await db.from('monoblox_games').update({name:$('game-name').value.trim()||'Untitled Experience',is_public:pub,updated_at:new Date().toISOString()}).eq('id',game.id);if(error)return toast(error.message);toast(pub?'Published':'Saved');if(pub)await loadGames()}async function saveScript(){if(!game){await createGame();if(!game)return}const row={owner_id:user.id,game_id:game.id,name:$('script-name').value||'Script.lua',source_lua:$('lua-editor').value,updated_at:new Date().toISOString()};let r=scriptId?await db.from('monoblox_scripts').update(row).eq('id',scriptId):await db.from('monoblox_scripts').insert(row).select().single();if(r.error)return toast(r.error.message);if(r.data?.id)scriptId=r.data.id;$('script-status').textContent='Saved';toast('Lua source saved')}async function uploads(list){for(const f of list){const ext=f.name.split('.').pop().toLowerCase();const kind=['rbxl','rbxlx','rbxm','rbxmx'].includes(ext)?'place':['png','jpg','jpeg','webp','gif'].includes(ext)?'image':['mp3','ogg','wav'].includes(ext)?'audio':['glb','gltf','fbx','obj'].includes(ext)?'model':'other';const bucket=kind==='place'?'monoblox-places':'monoblox-assets';const path=user.id+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');let {error}=await db.storage.from(bucket).upload(path,f,{contentType:f.type||'application/octet-stream'});if(error){$('upload-status').textContent=f.name+': '+error.message;continue}const {error:e}=await db.from('monoblox_assets').insert({owner_id:user.id,name:f.name,asset_type:kind,bucket_id:bucket,object_path:path,content_type:f.type||null,size_bytes:f.size});$('upload-status').textContent=e?'Uploaded file, metadata error: '+e.message:'Uploaded '+f.name+' (pending moderation)'}toast('Upload complete')}document.querySelectorAll('[data-page]').forEach(x=>x.addEventListener('click',()=>page(x.dataset.page)));$('signin').onclick=()=>auth('in');$('signup').onclick=()=>auth('up');$('logout').onclick=async()=>{await db.auth.signOut();user=null;await enter()};$('new-game').onclick=()=>{page('studio');$('game-name').focus()};$('save-game').onclick=()=>saveGame(false);$('publish-game').onclick=()=>saveGame(true);$('save-script').onclick=saveScript;$('asset-files').onchange=e=>uploads([...e.target.files]);$('lua-editor').oninput=()=>$('script-status').textContent='Unsaved changes';db.auth.onAuthStateChange(()=>setTimeout(enter,0));enter();
+const URL='https://smhjtvvwdtvppkzwuwyr.supabase.co';
+const KEY='sb_publishable_sjO_G5JsLXaIcXF99f5xLg__w_JEchA';
+const db=window.supabase.createClient(URL,KEY);
+let user=null;
+const $=id=>document.getElementById(id);
+const show=(id,visible)=>$(id).classList.toggle('hidden',!visible);
+const pageCopy={
+  home:['Discover','Find your next favorite experience.'],
+  catalog:['Marketplace','Explore community-made avatar items and assets.'],
+  avatar:['Avatar','Your character and outfits.'],
+  friends:['Friends','People you connect with.'],
+  messages:['Messages','Your conversations and inbox.'],
+  groups:['Groups','Find your communities.'],
+  premium:['Premium','Membership and benefits.'],
+  settings:['Settings','Manage your account preferences.'],
+  admin:['Admin','Administration area.']
+};
+function toast(message){
+  $('toast').textContent=message;
+  $('toast').classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer=setTimeout(()=>$('toast').classList.remove('show'),2600);
+}
+function esc(value){
+  return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+function closeMenus(){
+  show('menu-drawer',false);
+  show('menu-backdrop',false);
+  show('account-menu',false);
+  $('menu-toggle').setAttribute('aria-expanded','false');
+  $('account-toggle').setAttribute('aria-expanded','false');
+}
+function openMenu(){
+  if(!user){toast('Sign in to open your Monoblox menu.');return;}
+  const opening=$('menu-drawer').classList.contains('hidden');
+  closeMenus();
+  if(opening){
+    show('menu-drawer',true);
+    show('menu-backdrop',true);
+    $('menu-toggle').setAttribute('aria-expanded','true');
+  }
+}
+function page(name){
+  if(!pageCopy[name]||!user)return;
+  document.querySelectorAll('.page').forEach(section=>section.classList.add('hidden'));
+  $(name+'-page').classList.remove('hidden');
+  $('page-title').textContent=pageCopy[name][0];
+  $('page-subtitle').textContent=pageCopy[name][1];
+  document.querySelectorAll('[data-page]').forEach(link=>link.classList.toggle('active',link.dataset.page===name));
+  closeMenus();
+}
+function authMessage(message,bad=false){
+  $('auth-message').textContent=message;
+  $('auth-message').style.color=bad?'#ad493e':'#27835b';
+}
+async function enter(){
+  const {data,error}=await db.auth.getSession();
+  if(error){authMessage(error.message,true);return;}
+  user=data.session?.user||null;
+  show('auth',!user);
+  show('app',!!user);
+  $('who').textContent=user?(user.user_metadata?.username||user.email||'Member'):'Guest';
+  $('menu-username').textContent=$('who').textContent;
+  $('account-avatar').textContent=(user?(user.user_metadata?.username||user.email||'M').slice(0,1):'M').toUpperCase();
+  $('balance').textContent='0 monos';
+  closeMenus();
+  if(!user)return;
+  const [profileResult,walletResult]=await Promise.all([
+    db.from('monoblox_profiles').select('username,display_name').eq('id',user.id).maybeSingle(),
+    db.from('monoblox_wallets').select('balance_monos').eq('user_id',user.id).maybeSingle()
+  ]);
+  const profile=profileResult.data;
+  $('who').textContent=profile?.display_name||profile?.username||user.user_metadata?.username||user.email||'Member';
+  $('menu-username').textContent=$('who').textContent;
+  $('account-avatar').textContent=$('who').textContent.slice(0,1).toUpperCase();
+  $('balance').textContent=Number(walletResult.data?.balance_monos||0).toLocaleString()+' monos';
+  await loadGames();
+  page('home');
+}
+async function authenticate(mode){
+  const email=$('email').value.trim();
+  const password=$('password').value;
+  if(!email||!password){authMessage('Enter your email and password.',true);return;}
+  try{
+    if(mode==='in'){
+      const {error}=await db.auth.signInWithPassword({email,password});
+      if(error)throw error;
+    }else{
+      const username=$('username').value.trim();
+      if(!/^[a-zA-Z0-9_]{3,20}$/.test(username))throw Error('Username must be 3–20 letters, numbers or underscores.');
+      const {data,error}=await db.auth.signUp({email,password,options:{data:{username}}});
+      if(error)throw error;
+      if(!data.session){authMessage('Account created. Confirm your email, then sign in.');return;}
+    }
+    await enter();
+  }catch(error){authMessage(error.message,true);}
+}
+async function loadGames(){
+  const {data,error}=await db.from('monoblox_games').select('id,name,description,visits').eq('is_public',true).order('created_at',{ascending:false}).limit(30);
+  if(error){$('games').innerHTML='<div class="empty">'+esc(error.message)+'</div>';return;}
+  if(!data?.length){$('games').innerHTML='<div class="empty">No public experiences yet. Check back when creators publish their worlds.</div>';return;}
+  $('games').innerHTML=data.map(game=>'<article class="game"><div class="thumb">MONOBLOX</div><div class="game-info"><h3>'+esc(game.name)+'</h3><p>'+esc(game.description||'Community experience')+'</p><small>'+Number(game.visits||0).toLocaleString()+' visits</small></div></article>').join('');
+}
+$('menu-toggle').addEventListener('click',openMenu);
+$('menu-close').addEventListener('click',closeMenus);
+$('menu-backdrop').addEventListener('click',closeMenus);
+$('account-toggle').addEventListener('click',()=>{
+  if(!user){toast('Sign in to view your account menu.');return;}
+  const opening=$('account-menu').classList.contains('hidden');
+  closeMenus();
+  show('account-menu',opening);
+  $('account-toggle').setAttribute('aria-expanded',String(opening));
+});
+document.querySelectorAll('[data-page]').forEach(link=>link.addEventListener('click',event=>{
+  event.preventDefault();
+  page(link.dataset.page);
+}));
+$('messages-shortcut').addEventListener('click',()=>page('messages'));
+$('notifications-shortcut').addEventListener('click',()=>toast('Notifications are a placeholder right now.'));
+$('help-shortcut').addEventListener('click',()=>toast('Help and support are coming soon.'));
+$('search-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  const query=$('site-search').value.trim();
+  toast(query?'Search is a placeholder. Search results are not connected yet.':'Enter something to search for.');
+});
+$('badge-verified').addEventListener('click',()=>toast('Verified badge style preview only. No verification is being granted.'));
+$('badge-premium').addEventListener('click',()=>toast('Premium badge style preview only. No membership is active.'));
+$('badge-admin').addEventListener('click',()=>toast('ADMIN is a text-label preview. No admin access is being granted.'));
+document.querySelectorAll('[data-placeholder]').forEach(button=>button.addEventListener('click',()=>toast(button.dataset.placeholder+' is a placeholder and is not connected yet.')));
+$('signin').addEventListener('click',()=>authenticate('in'));
+$('signup').addEventListener('click',()=>authenticate('up'));
+$('logout').addEventListener('click',async()=>{
+  const {error}=await db.auth.signOut();
+  if(error){toast(error.message);return;}
+  user=null;
+  await enter();
+});
+db.auth.onAuthStateChange(()=>setTimeout(enter,0));
+enter();
